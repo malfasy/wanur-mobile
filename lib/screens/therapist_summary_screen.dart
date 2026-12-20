@@ -69,7 +69,7 @@ class _TherapistSummaryScreenState extends State<TherapistSummaryScreen> {
                   onChanged: _setPeriod,
                 ),
                 const SizedBox(height: 18),
-                MicroLabel('Periode${s.scope == 'sim' ? ' · data simulasi' : ''}'),
+                MicroLabel('Periode${s.scope == 'sim' ? ' · data simulasi' : (s.scope == 'demo' ? ' · mode demo' : '')}'),
                 const SizedBox(height: 6),
                 Text('${Fmt.date(s.from)} – ${Fmt.date(s.to.subtract(const Duration(days: 1)))}',
                     style: AppText.title.copyWith(fontSize: 20)),

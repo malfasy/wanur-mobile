@@ -36,6 +36,9 @@ class _GameWebViewScreenState extends State<GameWebViewScreen> {
   double? _simProgress;
   Timer? _clock;
 
+  /// Mode demo: jari (pointer) yang sedang menekan layar -> huruf jalur game.
+  final Map<int, String> _demoPointers = {};
+
   @override
   void initState() {
     super.initState();
@@ -92,6 +95,23 @@ class _GameWebViewScreenState extends State<GameWebViewScreen> {
     // Sesi berakhir saat layar ditutup. Penyimpanan berjalan di latar.
     _recorder.stop().whenComplete(_recorder.dispose);
     super.dispose();
+  }
+
+  /// Mode demo: ketukan di layar latihan dipetakan ke 4 jalur (kiri ke kanan =
+  /// telunjuk, tengah, manis, kelingking) lalu dikirim sebagai tekanan keypad.
+  void _demoPointerDown(PointerDownEvent e, double width) {
+    if (width <= 0) return;
+    final keymap = context.read<GloveProvider>().keymapString;
+    if (keymap.length < 4) return;
+    final lane = (e.localPosition.dx / width * 4).floor().clamp(0, 3);
+    final char = keymap[lane];
+    _demoPointers[e.pointer] = char;
+    _sources.demo.tap(char, down: true);
+  }
+
+  void _demoPointerUp(PointerEvent e) {
+    final char = _demoPointers.remove(e.pointer);
+    if (char != null) _sources.demo.tap(char, down: false);
   }
 
   Future<void> _playSim() async {
@@ -151,7 +171,18 @@ class _GameWebViewScreenState extends State<GameWebViewScreen> {
           child: ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             child: Stack(children: [
-              WebViewWidget(controller: controller),
+              if (_sources.useDemo)
+                LayoutBuilder(
+                  builder: (context, box) => Listener(
+                    behavior: HitTestBehavior.translucent,
+                    onPointerDown: (e) => _demoPointerDown(e, box.maxWidth),
+                    onPointerUp: _demoPointerUp,
+                    onPointerCancel: _demoPointerUp,
+                    child: WebViewWidget(controller: controller),
+                  ),
+                )
+              else
+                WebViewWidget(controller: controller),
               if (isLoading)
                 const Center(child: CircularProgressIndicator(color: AppColors.accent)),
             ]),

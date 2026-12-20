@@ -61,7 +61,7 @@ Future<Uint8List> buildTherapistPdf(TherapistSummary s) async {
         pw.Text('${ctx.pageNumber}/${ctx.pagesCount}', style: const pw.TextStyle(fontSize: 8, color: muted)),
       ]),
       build: (ctx) => [
-        pw.Text('RINGKASAN LATIHAN · WANUR GLOVE${s.scope == 'sim' ? ' · DATA SIMULASI' : ''}',
+        pw.Text('RINGKASAN LATIHAN · WANUR GLOVE${s.scope == 'sim' ? ' · DATA SIMULASI' : (s.scope == 'demo' ? ' · MODE DEMO' : '')}',
             style: const pw.TextStyle(fontSize: 9, color: muted, letterSpacing: 1)),
         pw.SizedBox(height: 4),
         pw.Text(_t(period), style: const pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: ink)),

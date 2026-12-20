@@ -42,7 +42,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _autoConnectTried = true;
     final glove = context.read<GloveProvider>();
     final sources = context.read<DataSourceController>();
-    if (glove.isConnected || sources.useSim) return;
+    if (glove.isConnected || sources.virtualGlove) return;
     try {
       await glove.autoConnectBondedDevice();
     } catch (e) {
@@ -203,7 +203,7 @@ class _BerandaTabState extends State<BerandaTab> {
 
   void _onTitleTap(DataSourceController s) {
     // Toggle tersembunyi: ketuk sapaan 7 kali untuk membuka menu pengembang.
-    if (s.devUnlocked) return;
+    if (!DataSourceController.devFeatures || s.devUnlocked) return;
     _devTaps++;
     if (_devTaps >= 7) {
       s.setDevUnlocked(true);
@@ -217,7 +217,7 @@ class _BerandaTabState extends State<BerandaTab> {
     final sources = context.watch<DataSourceController>();
     _syncWith(sources);
     final glove = context.watch<GloveProvider>();
-    final connected = sources.useSim || glove.isConnected;
+    final connected = sources.virtualGlove || glove.isConnected;
     final (greet, greetPart) = _greeting();
     final firstName = AuthService.instance.firstName;
     final greetAccent = firstName == null ? greetPart : '${greetPart.replaceAll('.', ',')} $firstName.';
@@ -241,7 +241,7 @@ class _BerandaTabState extends State<BerandaTab> {
               padding: const EdgeInsets.fromLTRB(18, 10, 18, 110),
               children: [
                 PageHeader(
-                  eyebrow: '${Fmt.dayDate(d?.refNow ?? DateTime.now())}${sources.useSim ? ' · simulasi' : ''}',
+                  eyebrow: '${Fmt.dayDate(d?.refNow ?? DateTime.now())}${sources.useSim ? ' · simulasi' : (sources.useDemo ? ' · demo' : '')}',
                   title: greet,
                   highlight: greetAccent,
                   onTitleTap: () => _onTitleTap(sources),
