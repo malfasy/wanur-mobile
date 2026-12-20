@@ -20,6 +20,7 @@ import io.flutter.plugin.common.EventChannel
 class MainActivity : FlutterActivity() {
     private var keyEventSink: EventChannel.EventSink? = null
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val recentEvents = ArrayDeque<String>()
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -53,6 +54,10 @@ class MainActivity : FlutterActivity() {
         }
         // Abaikan auto-repeat (tombol ditahan) untuk key-down.
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount > 0) return
+        val id = "${event.deviceId}:${event.keyCode}:$action:${event.downTime}:${event.eventTime}"
+        if (recentEvents.contains(id)) return
+        recentEvents.addLast(id)
+        if (recentEvents.size > 32) recentEvents.removeFirst()
 
         val code = event.unicodeChar
         val char = if (code != 0) String(Character.toChars(code)).lowercase() else ""
