@@ -9,9 +9,9 @@ Tujuan: membuktikan bahwa indikator yang dihitung dan disimpan aplikasi sama den
 3. Di bagian **Ekspor indikator (T2)**, ketuk **Ekspor semua profil (1–10)**. Aplikasi mengimpor profil 1 sampai 10 satu per satu, menyimpan indikatornya, lalu menulis satu file. Tunggu pesan "Tersimpan: …".
 4. Ambil file ke laptop (dari folder `wanur-mobile`):
    ```powershell
-   & "$env:LOCALAPPDATA\Android\sdk\platform-tools\adb.exe" pull /sdcard/Android/data/com.example.flutter_application_1/files/wanur_export/indicators_all_profiles.json .
+   & "$env:LOCALAPPDATA\Android\sdk\platform-tools\adb.exe" pull /sdcard/Android/data/wanur.mobile/files/wanur_export/indicators_all_profiles.json .
    ```
-   Kalau muncul "Permission denied", salin file lewat kabel USB (mode Transfer file) dari folder `Android/data/com.example.flutter_application_1/files/wanur_export/` di File Explorer Windows.
+   Kalau muncul "Permission denied", salin file lewat kabel USB (mode Transfer file) dari folder `Android/data/wanur.mobile/files/wanur_export/` di File Explorer Windows.
 5. Jalankan verifikasi:
    ```powershell
    python tools/verify_indicators.py indicators_all_profiles.json --csv t2_hasil.csv
