@@ -1,10 +1,11 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../firebase_options.dart';
 
-/// Login per pengguna dengan Firebase Authentication (email dan kata sandi).
+/// Login per pengguna dengan Firebase Authentication (email dan kata sandi, atau akun Google).
 ///
 /// Data latihan tetap disimpan di HP (SQLite), tetapi tiap akun memakai file
 /// database sendiri (lihat DatabaseHelper.useUser), sehingga riwayat dan progres
@@ -73,7 +74,41 @@ class AuthService {
 
   Future<void> sendPasswordReset(String email) => _auth.sendPasswordResetEmail(email: email.trim());
 
-  Future<void> signOut() => _auth.signOut();
+  bool _googleReady = false;
+
+  /// Masuk dengan akun Google. Mengembalikan false bila pengguna membatalkan.
+  /// Butuh SHA-1 di Firebase Console dan provider Google yang aktif
+  /// (lihat docs/FIREBASE_SETUP.md).
+  Future<bool> signInWithGoogle() async {
+    final google = GoogleSignIn.instance;
+    if (!_googleReady) {
+      await google.initialize(serverClientId: DefaultFirebaseOptions.googleWebClientId);
+      _googleReady = true;
+    }
+    try {
+      final account = await google.authenticate();
+      final idToken = account.authentication.idToken;
+      if (idToken == null) {
+        throw FirebaseAuthException(code: 'google-no-token', message: 'Google tidak mengirim token login.');
+      }
+      await _auth.signInWithCredential(GoogleAuthProvider.credential(idToken: idToken));
+      return true;
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) return false;
+      rethrow;
+    }
+  }
+
+  Future<void> signOut() async {
+    if (_googleReady) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {
+        // Bukan akun Google atau sudah keluar; abaikan.
+      }
+    }
+    await _auth.signOut();
+  }
 
   /// Pesan kesalahan dalam bahasa Indonesia.
   static String message(Object e) {
@@ -97,9 +132,14 @@ class AuthService {
         case 'network-request-failed':
           return 'Tidak ada koneksi internet. Masuk dan daftar memerlukan internet.';
         case 'operation-not-allowed':
-          return 'Login email dan kata sandi belum diaktifkan di Firebase Console.';
+          return 'Metode login ini belum diaktifkan di Firebase Console (Authentication > Sign-in method).';
+        case 'account-exists-with-different-credential':
+          return 'Email ini sudah terdaftar dengan cara login lain. Masuk dengan email dan kata sandi.';
       }
       return e.message ?? 'Terjadi kesalahan (${e.code}).';
+    }
+    if (e is GoogleSignInException) {
+      return 'Login Google gagal (${e.code.name}). Pastikan SHA-1 sudah didaftarkan di Firebase dan HP punya Google Play Services.';
     }
     return 'Terjadi kesalahan: $e';
   }

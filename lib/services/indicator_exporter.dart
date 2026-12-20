@@ -12,7 +12,7 @@ import 'training_repository.dart';
 /// (`tools/verify_indicators.py`). File ditulis ke folder aplikasi di
 /// penyimpanan eksternal sehingga bisa diambil dengan:
 ///
-///   adb pull /sdcard/Android/data/com.example.flutter_application_1/files/wanur_export/
+///   adb pull /sdcard/Android/data/wanur.mobile/files/wanur_export/
 class IndicatorExporter {
   static Future<Directory> exportDir() async {
     Directory? base;

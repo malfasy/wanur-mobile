@@ -4,7 +4,7 @@ import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ui_kit.dart';
 
-/// Masuk dan daftar akun (email dan kata sandi, Firebase Authentication).
+/// Masuk dan daftar akun (email dan kata sandi, atau akun Google; Firebase Authentication).
 /// Sesudah berhasil, AuthGate otomatis membuka Beranda untuk akun tersebut.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -85,6 +85,23 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       await AuthService.instance.sendPasswordReset(email);
       if (mounted) setState(() => _info = 'Tautan untuk mengganti kata sandi sudah dikirim ke $email.');
+    } catch (e) {
+      if (mounted) setState(() => _error = AuthService.message(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _google() async {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _busy = true;
+      _error = null;
+      _info = null;
+    });
+    try {
+      await AuthService.instance.signInWithGoogle();
+      // Berhasil: AuthGate pindah ke Beranda. Dibatalkan: tetap di layar ini.
     } catch (e) {
       if (mounted) setState(() => _error = AuthService.message(e));
     } finally {
@@ -207,6 +224,22 @@ class _LoginScreenState extends State<LoginScreen> {
                       icon: _register ? Icons.person_add_alt_1_rounded : Icons.login_rounded,
                       dark: true,
                       onPressed: _busy ? null : _submit,
+                    ),
+                    const SizedBox(height: 14),
+                    const Row(children: [
+                      Expanded(child: Divider(color: AppColors.line)),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 10),
+                        child: Text('atau', style: AppText.small),
+                      ),
+                      Expanded(child: Divider(color: AppColors.line)),
+                    ]),
+                    const SizedBox(height: 14),
+                    PillButton(
+                      label: 'Masuk dengan Google',
+                      icon: Icons.g_mobiledata_rounded,
+                      outlined: true,
+                      onPressed: _busy ? null : _google,
                     ),
                     const SizedBox(height: 10),
                     Center(

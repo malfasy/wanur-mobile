@@ -234,7 +234,7 @@ class _DevSettingsScreenState extends State<DevSettingsScreen> {
             ),
             const SizedBox(height: 6),
             const Text(
-              'Ambil dengan: adb pull /sdcard/Android/data/com.example.flutter_application_1/files/wanur_export/',
+              'Ambil dengan: adb pull /sdcard/Android/data/wanur.mobile/files/wanur_export/',
               style: TextStyle(fontSize: 12, color: AppColors.muted, fontFamily: 'SpaceMono'),
             ),
             const SectionHeader('Data'),
