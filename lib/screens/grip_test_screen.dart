@@ -213,7 +213,7 @@ class _GripTestScreenState extends State<GripTestScreen> {
   // ---------------------------------------------------------------- pilih tangan
   Widget _buildChoose() {
     final glove = context.watch<GloveProvider>();
-    final ready = _sources.useSim || glove.isConnected;
+    final ready = _sources.virtualGlove || glove.isConnected;
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
       children: [
@@ -399,10 +399,13 @@ class _GripTestScreenState extends State<GripTestScreen> {
         const SizedBox(height: 8),
         Center(child: MicroLabel('Tangan: $handLabel · istirahat 60 s')),
         const SizedBox(height: 14),
-        if (_phase == _Phase.restBetween && _sources.useSim)
+        if (_phase == _Phase.restBetween && _sources.virtualGlove)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: PillButton(label: 'Lewati istirahat (simulasi)', dark: true, onPressed: _advance),
+            child: PillButton(
+                label: _sources.useDemo ? 'Lewati istirahat (demo)' : 'Lewati istirahat (simulasi)',
+                dark: true,
+                onPressed: _advance),
           ),
         PillButton(
           label: 'Batalkan tes',

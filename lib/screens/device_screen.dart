@@ -41,7 +41,8 @@ class _DeviceScreenState extends State<DeviceScreen> {
   Widget build(BuildContext context) {
     final glove = context.watch<GloveProvider>();
     final sources = context.watch<DataSourceController>();
-    final connected = glove.isConnected;
+    final demo = sources.useDemo;
+    final connected = glove.isConnected || demo;
     final keymap = glove.keymapString;
     return SafeArea(
       bottom: false,
@@ -50,6 +51,7 @@ class _DeviceScreenState extends State<DeviceScreen> {
         children: [
           const PageHeader(eyebrow: 'Perangkat', title: 'Wanur', highlight: 'Glove'),
           if (sources.useSim) const SimBanner('Mode simulasi · bacaan dari data simulasi'),
+          if (demo) const SimBanner('Mode demo · glove virtual, tekanan dari keyboard atau ketukan layar'),
           HeroCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
@@ -66,7 +68,9 @@ class _DeviceScreenState extends State<DeviceScreen> {
               ]),
               const SizedBox(height: 12),
               Text(
-                connected
+                demo
+                    ? 'Wanur Glove'
+                    : connected
                     ? (glove.connectedDevice?.platformName.isNotEmpty == true
                         ? glove.connectedDevice!.platformName
                         : 'MediGrip-Controller')
@@ -75,7 +79,9 @@ class _DeviceScreenState extends State<DeviceScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                connected
+                demo
+                    ? 'Mode demo'
+                    : connected
                     ? (glove.connectedDevice?.remoteId.toString() ?? '')
                     : 'Pastikan glove menyala dan sudah di-pair di Pengaturan Bluetooth.',
                 style: const TextStyle(color: Colors.white70, fontSize: 12.5),
@@ -87,7 +93,12 @@ class _DeviceScreenState extends State<DeviceScreen> {
                     label: _connecting ? 'Menghubungkan…' : (connected ? 'Hubungkan ulang' : 'Hubungkan'),
                     icon: Icons.bluetooth_rounded,
                     light: true,
-                    onPressed: _connecting ? null : _autoConnect,
+                    onPressed: _connecting
+                        ? null
+                        : (demo
+                            ? () => ScaffoldMessenger.of(context)
+                                .showSnackBar(const SnackBar(content: Text('Glove demo sudah terhubung')))
+                            : _autoConnect),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -105,7 +116,7 @@ class _DeviceScreenState extends State<DeviceScreen> {
             StreamBuilder<ForceSample>(
                 stream: sources.current.forceSamples,
                 builder: (context, snap) {
-                  final kg = snap.data?.kg ?? (sources.useSim ? null : glove.data.hxValue / 1000.0);
+                  final kg = snap.data?.kg ?? (sources.virtualGlove ? null : glove.data.hxValue / 1000.0);
                   return StatTile(
                       label: 'Gaya', icon: Icons.speed_rounded, value: Fmt.n1(kg), unit: 'kg*', sub: 'loadcell');
                 },

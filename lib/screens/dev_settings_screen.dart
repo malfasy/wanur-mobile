@@ -155,6 +155,20 @@ class _DevSettingsScreenState extends State<DevSettingsScreen> {
                 const Divider(),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
+                  title: const Text('Mode demo (glove virtual)'),
+                  subtitle: Text(s.useDemo
+                      ? 'Aktif. Glove tampil tersambung; tekanan dari keyboard atau ketukan jalur game; '
+                          'gaya genggam disintesis. Data disimpan sebagai source = demo.'
+                      : 'Untuk merekam video demo tanpa glove. Tidak ada di APK release.'),
+                  value: s.useDemo,
+                  onChanged: (v) async {
+                    await s.setUseDemo(v);
+                    _bindKeys();
+                  },
+                ),
+                const Divider(),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
                   title: const Text('Halaman penghitung tombol (FR6)'),
                   subtitle: const Text('Layar latihan membuka key_counter.html, bukan game.'),
                   value: s.useKeyCounter,
