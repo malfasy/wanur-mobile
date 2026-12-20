@@ -38,6 +38,7 @@ class _GameWebViewScreenState extends State<GameWebViewScreen> {
 
   /// Mode demo: jari (pointer) yang sedang menekan layar -> huruf jalur game.
   final Map<int, String> _demoPointers = {};
+  final GlobalKey _demoAreaKey = GlobalKey();
 
   @override
   void initState() {
@@ -99,12 +100,23 @@ class _GameWebViewScreenState extends State<GameWebViewScreen> {
 
   /// Mode demo: ketukan di layar latihan dipetakan ke 4 jalur (kiri ke kanan =
   /// telunjuk, tengah, manis, kelingking) lalu dikirim sebagai tekanan keypad.
-  void _demoPointerDown(PointerDownEvent e, double width) {
-    if (width <= 0) return;
+  void _demoPointerDown(PointerDownEvent e) {
+    final box = _demoAreaKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize || box.size.width <= 0) return;
     final keymap = context.read<GloveProvider>().keymapString;
     if (keymap.length < 4) return;
-    final lane = (e.localPosition.dx / width * 4).floor().clamp(0, 3);
+    // Posisi dihitung dari koordinat layar (logis) terhadap area game, bukan dari
+    // localPosition, supaya tidak terpengaruh cara platform view meneruskan sentuhan.
+    final screen = MediaQuery.of(context);
+    var global = e.position;
+    if (global.dx > screen.size.width + 1 || global.dy > screen.size.height + 1) {
+      global = global / screen.devicePixelRatio; // posisi terlapor dalam piksel fisik
+    }
+    final x = box.globalToLocal(global).dx;
+    final lane = (x / box.size.width * 4).floor().clamp(0, 3);
     final char = keymap[lane];
+    debugPrint('[Demo] ketuk x=${x.toStringAsFixed(0)} dari ${box.size.width.toStringAsFixed(0)} '
+        '(pos=${e.position.dx.toStringAsFixed(0)}, local=${e.localPosition.dx.toStringAsFixed(0)}) -> jalur ${lane + 1} ($char)');
     _demoPointers[e.pointer] = char;
     _sources.demo.tap(char, down: true);
   }
@@ -172,14 +184,13 @@ class _GameWebViewScreenState extends State<GameWebViewScreen> {
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             child: Stack(children: [
               if (_sources.useDemo)
-                LayoutBuilder(
-                  builder: (context, box) => Listener(
-                    behavior: HitTestBehavior.translucent,
-                    onPointerDown: (e) => _demoPointerDown(e, box.maxWidth),
-                    onPointerUp: _demoPointerUp,
-                    onPointerCancel: _demoPointerUp,
-                    child: WebViewWidget(controller: controller),
-                  ),
+                Listener(
+                  key: _demoAreaKey,
+                  behavior: HitTestBehavior.translucent,
+                  onPointerDown: _demoPointerDown,
+                  onPointerUp: _demoPointerUp,
+                  onPointerCancel: _demoPointerUp,
+                  child: WebViewWidget(controller: controller),
                 )
               else
                 WebViewWidget(controller: controller),
