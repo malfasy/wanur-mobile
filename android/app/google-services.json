@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "535223274374-qk1tofptk63ptuhmkvct8urcchhsu5js.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "wanur.mobile",
+            "certificate_hash": "a53c1fe797d39b8ca83ae0931e85a2c93dd98d57"
+          }
+        },
+        {
           "client_id": "535223274374-lt9cvdbuc6nmu8csvk3150i14rhi6n15.apps.googleusercontent.com",
           "client_type": 3
         }
