@@ -51,6 +51,21 @@ void main() {
     expect(second.keys.single.char, 'g');
   });
 
+  test('timer: tekanan pertama = key-down pertama yang punya karakter', () {
+    final m = SessionMachine();
+    m.open(0, 'fghj');
+    expect(m.activeFirstPressMs, isNull); // layar dibuka, belum main
+    m.key(const KeyPress(char: '', keyCode: 4, isDown: true, tMs: 500)); // tombol Back
+    expect(m.activeFirstPressMs, isNull);
+    m.key(down('g', 3000));
+    m.key(down('f', 4000));
+    expect(m.activeFirstPressMs, 3000);
+    expect(m.activeStartMs, 0); // aturan sesi tetap: mulai saat layar dibuka
+    m.tick(4000 + 120001); // timeout
+    m.key(down('h', 300000)); // sesi baru
+    expect(m.activeFirstPressMs, 300000);
+  });
+
   test('sampel gaya dan BLE hanya dalam jendela sesi', () {
     final m = SessionMachine();
     m.open(0, 'fghj');

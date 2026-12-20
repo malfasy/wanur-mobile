@@ -11,9 +11,14 @@ typedef SessionSaver = Future<void> Function(RawSession raw, SessionIndicators i
 class LiveSessionStatus {
   final bool active;
   final int? startMs;
+
+  /// Waktu key-down pertama (dengan karakter) di sesi aktif. Timer di layar
+  /// latihan dihitung dari sini, supaya waktu memuat game tidak ikut terhitung.
+  final int? firstPressMs;
   final int presses;
   final int savedCount;
-  const LiveSessionStatus({this.active = false, this.startMs, this.presses = 0, this.savedCount = 0});
+  const LiveSessionStatus(
+      {this.active = false, this.startMs, this.firstPressMs, this.presses = 0, this.savedCount = 0});
 }
 
 /// Perekam sesi langsung. Menerima key event, sampel gaya, dan status koneksi
@@ -83,6 +88,7 @@ class SessionRecorder {
     status.value = LiveSessionStatus(
       active: _machine.hasActiveSession,
       startMs: _machine.activeStartMs,
+      firstPressMs: _machine.activeFirstPressMs,
       presses: _machine.activePresses,
       savedCount: _saved,
     );

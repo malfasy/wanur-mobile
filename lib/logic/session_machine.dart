@@ -104,6 +104,7 @@ class _Builder {
   final force = <ForceSample>[];
   final ble = <BleEvent>[];
   int? lastKeyEventMs;
+  int? firstPressMs;
   _Builder(this.startMs, this.keymap);
 }
 
@@ -130,6 +131,10 @@ class SessionMachine {
   int? get activeStartMs => _cur?.startMs;
   int get activePresses => _cur?.keys.where((k) => k.isDown).length ?? 0;
   int? get lastKeyEventMs => _cur?.lastKeyEventMs;
+
+  /// Key-down pertama yang punya karakter (tombol Back/volume tidak dihitung)
+  /// di sesi aktif. Hanya untuk tampilan timer; aturan sesi tidak berubah.
+  int? get activeFirstPressMs => _cur?.firstPressMs;
 
   void setKeymap(String keymap) => _keymap = keymap;
 
@@ -160,6 +165,7 @@ class SessionMachine {
     _cur ??= _Builder(k.tMs, _keymap);
     _cur!.keys.add(k);
     _cur!.lastKeyEventMs = k.tMs;
+    if (k.isDown && k.char.isNotEmpty) _cur!.firstPressMs ??= k.tMs;
     return done;
   }
 
