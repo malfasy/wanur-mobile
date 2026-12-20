@@ -11,15 +11,20 @@ import '../providers/glove_provider.dart';
 import '../services/training_repository.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ui_kit.dart';
+import 'game_ad_watchdog.dart';
 
 /// Layar latihan. Membuka game di WebView dan merekam sesi otomatis:
 /// sesi mulai saat layar dibuka dan berakhir saat layar ditutup atau setelah
-/// 120 s tanpa tekanan. Key event tetap diteruskan ke game tanpa perubahan
-/// (lihat MainActivity.dispatchKeyEvent).
+/// 120 s tanpa tekanan. Timer di layar baru berjalan sejak tekanan pertama
+/// (saat mulai bermain), bukan sejak layar dibuka. Key event tetap diteruskan
+/// ke game tanpa perubahan (lihat MainActivity.dispatchKeyEvent).
 class GameWebViewScreen extends StatefulWidget {
   const GameWebViewScreen({super.key});
 
-  static const gameUrl = 'https://www.onlinegames.io/magic-tiles-3/';
+  /// Magic Tiles 3 langsung dari server GameDistribution. Halaman
+  /// onlinegames.io/magic-tiles-3 hanya membungkus URL ini dalam iframe lintas
+  /// domain, sehingga [kGameAdWatchdogJs] tidak bisa disuntikkan ke game.
+  static const gameUrl = 'https://html5.gamedistribution.com/58deefb8f63943dcbc5093070b9b5777/';
   static const keyCounterAsset = 'assets/test/key_counter.html';
 
   @override
@@ -69,9 +74,12 @@ class _GameWebViewScreenState extends State<GameWebViewScreen> {
       ..setNavigationDelegate(
         NavigationDelegate(
           onPageStarted: (_) {
+            // Sedini mungkin: SDK sudah memanggil opphb sekitar 1 s setelah halaman dibuka.
+            _injectAdWatchdog();
             if (mounted) setState(() => isLoading = true);
           },
           onPageFinished: (_) {
+            _injectAdWatchdog(); // cadangan; skrip hanya terpasang sekali per halaman
             if (mounted) setState(() => isLoading = false);
           },
           onWebResourceError: (error) {
@@ -81,12 +89,22 @@ class _GameWebViewScreenState extends State<GameWebViewScreen> {
             );
           },
         ),
-      );
+      )
+      ..setOnConsoleMessage((m) {
+        if (m.message.startsWith('[WanurAd]')) debugPrint(m.message);
+      });
     if (_keyCounter) {
       controller.loadFlutterAsset(GameWebViewScreen.keyCounterAsset);
     } else {
       controller.loadRequest(Uri.parse(GameWebViewScreen.gameUrl));
     }
+  }
+
+  void _injectAdWatchdog() {
+    if (_keyCounter) return;
+    controller.runJavaScript(kGameAdWatchdogJs).catchError((Object e) {
+      debugPrint('[Game] gagal memasang penjaga iklan: $e');
+    });
   }
 
   @override
@@ -221,7 +239,8 @@ class _SessionStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now().millisecondsSinceEpoch;
-    final elapsed = status.startMs == null ? 0 : now - status.startMs!;
+    final playing = status.active && status.firstPressMs != null;
+    final elapsed = playing ? now - status.firstPressMs! : 0;
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -231,16 +250,18 @@ class _SessionStrip extends StatelessWidget {
           width: 10,
           height: 10,
           decoration: BoxDecoration(
-            color: status.active ? AppColors.accent : Colors.white24,
+            color: playing ? AppColors.accent : Colors.white24,
             shape: BoxShape.circle,
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
-            status.active
+            playing
                 ? 'Merekam · ${Fmt.clock(elapsed)} · ${status.presses} tekanan'
-                : 'Menunggu tekanan · sesi baru dimulai saat tombol ditekan',
+                : status.active
+                    ? 'Siap · timer mulai saat kamu mulai bermain'
+                    : 'Menunggu tekanan · sesi baru dimulai saat tombol ditekan',
             style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
           ),
         ),
