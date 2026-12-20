@@ -5,6 +5,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../logic/indicators.dart';
 import '../theme/app_theme.dart';
+import 'auth_service.dart';
 import 'therapist_summary.dart';
 
 /// Font standar PDF (Helvetica) hanya mendukung Latin-1, jadi beberapa karakter
@@ -24,6 +25,7 @@ Future<Uint8List> buildTherapistPdf(TherapistSummary s) async {
   const ink = PdfColor.fromInt(0xFF17191E);
   const muted = PdfColor.fromInt(0xFF8F949D);
   const soft = PdfColor.fromInt(0xFFF3F1ED);
+  final patient = AuthService.instance.patientLabel;
 
   pw.Widget h(String text) => pw.Padding(
         padding: const pw.EdgeInsets.only(top: 14, bottom: 6),
@@ -64,6 +66,10 @@ Future<Uint8List> buildTherapistPdf(TherapistSummary s) async {
         pw.SizedBox(height: 4),
         pw.Text(_t(period), style: const pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: ink)),
         pw.SizedBox(height: 4),
+        if (patient != null) ...[
+          pw.Text(_t('Pasien: $patient'), style: const pw.TextStyle(fontSize: 10, color: ink)),
+          pw.SizedBox(height: 2),
+        ],
         pw.Text(_t('Dibuat ${Fmt.date(DateTime.now())} ${Fmt.time(DateTime.now())}'),
             style: const pw.TextStyle(fontSize: 9, color: muted)),
         pw.SizedBox(height: 12),

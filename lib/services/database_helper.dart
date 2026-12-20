@@ -13,10 +13,26 @@ class DatabaseHelper {
   /// v2: logbook latihan, tes genggam, target mingguan, ringkasan mingguan.
   static const int schemaVersion = 2;
 
+  /// Nama file database aktif. Tanpa login: file lama `rehab_history.db`.
+  /// Dengan login: satu file per akun (`wanur_<uid>.db`), supaya riwayat,
+  /// tes genggam, dan target tiap pengguna terpisah.
+  static String _fileName = 'rehab_history.db';
+
+  /// Ganti database ke milik pengguna [uid] (null = tanpa login).
+  /// Dipanggil oleh AuthGate setiap kali pengguna yang masuk berubah.
+  Future<void> useUser(String? uid) async {
+    final name = uid == null ? 'rehab_history.db' : 'wanur_$uid.db';
+    if (name == _fileName && _database != null) return;
+    final old = _database;
+    _database = null;
+    _fileName = name;
+    await old?.close();
+  }
+
   // Cek: Kalau database belum ada, bikin baru. Kalau ada, pakai yang lama.
   Future<Database> get database async {
     if (_database != null) return _database!;
-    _database = await _initDB('rehab_history.db');
+    _database = await _initDB(_fileName);
     return _database!;
   }
 

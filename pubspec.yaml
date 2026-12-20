@@ -44,6 +44,10 @@ dependencies:
   # 10. Folder ekspor indikator (adb pull)
   path_provider: ^2.1.5
 
+  # 11. Login per pengguna (Firebase Authentication, email dan kata sandi)
+  firebase_core: ^5.1.0
+  firebase_auth: ^7.0.1
+
   # 6. Ikon Bawaan
   cupertino_icons: ^2.0.0
 

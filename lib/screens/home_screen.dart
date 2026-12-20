@@ -5,9 +5,11 @@ import '../data/data_source_controller.dart';
 import '../logic/indicators.dart';
 import '../models/training_models.dart';
 import '../providers/glove_provider.dart';
+import '../services/auth_service.dart';
 import '../services/training_repository.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ui_kit.dart';
+import 'auth_gate.dart';
 import 'dev_settings_screen.dart';
 import 'device_screen.dart';
 import 'nav.dart';
@@ -216,7 +218,10 @@ class _BerandaTabState extends State<BerandaTab> {
     _syncWith(sources);
     final glove = context.watch<GloveProvider>();
     final connected = sources.useSim || glove.isConnected;
-    final (greet, greetAccent) = _greeting();
+    final (greet, greetPart) = _greeting();
+    final firstName = AuthService.instance.firstName;
+    final greetAccent = firstName == null ? greetPart : '${greetPart.replaceAll('.', ',')} $firstName.';
+    final signedIn = AuthService.instance.currentUser != null;
     return SafeArea(
       bottom: false,
       child: RefreshIndicator(
@@ -241,6 +246,11 @@ class _BerandaTabState extends State<BerandaTab> {
                   highlight: greetAccent,
                   onTitleTap: () => _onTitleTap(sources),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (signedIn) ...[
+                      RoundIconButton(Icons.person_outline_rounded,
+                          size: 36, tooltip: 'Akun', onTap: () => showAccountSheet(context)),
+                      const SizedBox(width: 6),
+                    ],
                     if (sources.devUnlocked) ...[
                       RoundIconButton(Icons.tune_rounded,
                           size: 36,
